@@ -186,6 +186,29 @@ fn optimize(path: &str, name: String) -> (String, Vec<u8>) {
     (name, read())
 }
 
+/// Accepts a URL, Markdown link or bare `<32 hex>/<name>` key and returns the key.
+pub fn parse_key(target: &str, base: &str) -> Option<String> {
+    let t = target.trim();
+    let t = t.rsplit_once("](").map(|(_, u)| u).unwrap_or(t);
+    let t = t
+        .trim_end_matches(')')
+        .trim_matches(|c| c == '<' || c == '>');
+    let t = t
+        .strip_prefix(&format!("{}/", base.trim_end_matches('/')))
+        .unwrap_or(t);
+    let t = t
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(t)
+        .trim_start_matches('/');
+    let (id, name) = t.split_once('/')?;
+    let ok = id.len() == 32
+        && id.bytes().all(|b| b.is_ascii_hexdigit())
+        && !name.is_empty()
+        && sanitize(name) == name;
+    ok.then(|| t.to_string())
+}
+
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -393,13 +416,9 @@ fn main() {
         Some("delete") => {
             let target = pos.get(1).unwrap_or_else(|| die("delete needs a URL"));
             let cfg = resolve(&flags);
-            let key = target
-                .strip_prefix(&format!("{}/", cfg.url))
-                .unwrap_or(target);
-            let key = key.trim_start_matches('/');
-            if !key.contains('/') {
-                die(format!("not a ghdrop URL or key: {target}"))
-            }
+            let key = parse_key(target, &cfg.url)
+                .unwrap_or_else(|| die(format!("not a ghdrop URL or key: {target}")));
+            let key = key.as_str();
             s3(&cfg, "DELETE", key, b"", &[]);
             println!("deleted {key}");
         }
@@ -460,6 +479,26 @@ mod tests {
         assert_eq!(sanitize("my shot (1).png"), "my-shot--1-.png");
         assert_eq!(sanitize("../x.png"), "-x.png");
         assert_eq!(sanitize(".."), "file");
+    }
+
+    #[test]
+    fn keys() {
+        let b = "https://d.example";
+        let k = "0123456789abcdef0123456789abcdef/a.png";
+        assert_eq!(parse_key(&format!("{b}/{k}"), b).as_deref(), Some(k));
+        assert_eq!(parse_key(&format!("{b}/{k})"), b).as_deref(), Some(k));
+        assert_eq!(
+            parse_key(&format!("![a.png]({b}/{k})"), b).as_deref(),
+            Some(k)
+        );
+        assert_eq!(parse_key(&format!("{b}/{k}?x=1"), b).as_deref(), Some(k));
+        assert_eq!(parse_key(k, b).as_deref(), Some(k));
+        assert_eq!(parse_key("https://other/x/y.png", b), None);
+        assert_eq!(parse_key("abc/a.png", b), None);
+        assert_eq!(
+            parse_key(&format!("{b}/0123456789abcdef0123456789abcdef/a b.png"), b),
+            None
+        );
     }
 
     #[test]
