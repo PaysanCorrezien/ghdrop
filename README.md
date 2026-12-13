@@ -33,8 +33,8 @@ bundles it. The original is kept whenever the optimized file isn't smaller.
 2. In the bucket's **Settings → Custom Domains**, connect a subdomain such as `drop.example.com`.
    Leave the `r2.dev` URL disabled. Custom domains never list the bucket's contents.
 3. Under **R2 → Manage API tokens**, create a token with **Object Read & Write** limited to that
-   bucket. Make one token per device so you can revoke them separately.
-4. On each device, run:
+   bucket. One token can be shared by all your machines; keep it in your password manager.
+4. On each machine, run this once (afterwards ghdrop needs nothing else):
 
 ```sh
 ghdrop login https://drop.example.com \
