@@ -57,10 +57,6 @@ Uploads are kept until you delete them. To delete them automatically after some 
 "Delete objects N days after upload". You can also run:
 `wrangler r2 bucket lifecycle add drop expire-all --expire-days 30`
 
-## Agents
-
-[`skills/ghdrop/SKILL.md`](skills/ghdrop/SKILL.md) teaches coding agents such as Claude Code and Codex to use ghdrop.
-
 ## References
 
 Inspired by [juliusmarminge/gh-file-drop](https://github.com/juliusmarminge/gh-file-drop): the CLI
