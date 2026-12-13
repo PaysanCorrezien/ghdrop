@@ -1,0 +1,22 @@
+[package]
+name = "ghdrop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Upload a file to Cloudflare R2 and print a public, unguessable URL"
+
+[dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+hmac = "0.12"
+sha2 = "0.10"
+getrandom = "0.3"
+serde_json = "1"
+oxipng = { version = "10.2.1", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
